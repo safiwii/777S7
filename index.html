@@ -103,14 +103,13 @@ const TIMELINE = [
   { at: 6.2,  type: 'focus',    bg: '#DCDDE0', color: '#0A0A0D', text: 'take your guess' },
   { at: 8,    type: 'ladder',   bg: '#DCDDE0', color: '#0A0A0D', words: ['Change', 'Of', 'Plans'] },
   { at: 9,    type: 'ladder',   bg: '#DCDDE0', color: '#0A0A0D', words: ['call', 'your', 'girl'], up: true },
-  { at: 10,   type: 'ticker',   bg: '#070D21', color: '#FFFFFF', text: 'tell 'em
-you ain't gonna make it' },
+  { at: 10,   type: 'ticker',   bg: '#070D21', color: '#FFFFFF', text: "tell 'em you ain't gonna make it" },
   { at: 12,   type: 'giant',    bg: '#D4E2F4', color: '#070D21', big: 'TONIGHT', script: 'tonight' },
-  { at: 15,   type: 'bracket',  bg: '#050507', color: '#DCDDE0', small: ['club's meant to see you', 'but we got our'], big: 'OWN', swap: 16.6 },
+  { at: 15,   type: 'bracket',  bg: '#050507', color: '#DCDDE0', small: ["club's meant to see you", 'but we got our'], big: 'OWN', swap: 16.6 },
   { at: 19,   type: 'blackout', bg: '#050507', color: '#DCDDE0', text: 'Cut The Lights', hold: 0.4 },
   { at: 20.5, type: 'bass',     bg: '#050507', color: '#FFFFFF', text: 'turn the bass up' },
-  { at: 22.2, type: 'notes',    bg: '#050507', color: '#DCDDE0', words: ['we're', 'gon'', 'hit', 'some', 'notes'] },
-  { at: 24.5, type: 'corner',   bg: '#050507', color: '#DCDDE0', text: 'Fuck The Bed, We Don't Need It' },
+  { at: 22.2, type: 'notes',    bg: '#050507', color: '#DCDDE0', words: ["we're", "gon'", 'hit', 'some', 'notes'] },
+  { at: 24.5, type: 'corner',   bg: '#050507', color: '#DCDDE0', text: "Fuck The Bed, We Don't Need It" },
   { at: 25.5, type: 'slice',    bg: '#050507', color: '#DCDDE0', big: 'BREAK', cut: 26.8, script: 'tonight' },
   { at: 29,   type: 'drop',     bg: '#050507', color: '#FFFFFF', top: 'need you on your', big: 'WORST', swap: 32.5, big2: 'BEHAVIOUR', script: 'behaviour', calm: 36.5 }
 ];
@@ -279,7 +278,7 @@ const BUILD = {
   },
 
   drop(c, mount, end) {
-    const q = mount(`<div class="layer top onbeat"><div class="line s thin" data-size="4.6">${esc(c.top)}</div></div><div class="layer onbeat one">${fitWord(c.big, 1420, 610, 'grunge')}</div><div class="layer diff two later">${fitWord(c.big2, 1500, 610, 'grunge')}</div><div class="layer script"><div class="h glow" data-size="15">${esc(c.script)}</div></div>`);
+    const q = mount(`<div class="layer top onbeat"><div class="line s thin" data-size="4.6">${esc(c.top)}</div></div><div class="layer onbeat one">${fitWord(c.big, 1420, 610, 'grunge')}</div><div class="layer onbeat two later">${fitWord(c.big2, 1500, 610, 'grunge')}</div><div class="layer script"><div class="h glow" data-size="15">${esc(c.script)}</div></div>`);
     tl.fromTo(q('.top'), { opacity: 0 }, { opacity: 1, duration: 0.3 }, c.at)
       .fromTo(q('.one'), { scale: 1.4 }, { scale: 1, duration: 0.35, ease: 'expo.out' }, c.at)
       .set(q('.one'), { autoAlpha: 0 }, c.swap)
