@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kinetic 16:9</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Anton&family=Cormorant+Garamond:ital,wght@1,300;1,500&family=Syne:wght@700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#000;overflow:hidden}
+#frame{width:100%;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;background:#000}
+.stage{position:relative;flex:none;width:min(100vw,177.7778vh);width:min(100vw,177.7778dvh);aspect-ratio:16/9;overflow:hidden;container-type:size;isolation:isolate;background:#050507;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.stage.playing{cursor:none}
+
+#world,.scene{position:absolute;inset:0}
+#bg,#beat,#strobe{position:absolute;inset:-3%}
+#bg{background:#050507}
+#beat,#strobe{opacity:0}
+#strobe{background:#DCDDE0}
+.soft #strobe{display:none}
+.scene{visibility:hidden}
+.layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.layer.top{align-items:flex-start;padding-top:6cqh}
+.later{visibility:hidden;opacity:0}
+.diff{color:#fff;mix-blend-mode:difference}
+.ice .onbeat{color:#070D21}
+
+.d{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase}
+.g{font-family:Syne,Arial,sans-serif;font-weight:700}
+.s{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:500}
+.thin{font-weight:300}
+.line{display:flex;flex:none;align-items:baseline;justify-content:center;gap:.28em;white-space:nowrap;line-height:1.15}
+.syls{display:flex;flex:none;white-space:pre;line-height:1.2}
+.syls span{display:block}
+.tight{font-size:1.35em}
+.stack{display:flex;flex-direction:column;align-items:center}
+.word{position:relative}
+.h{flex:none;font-family:'Alex Brush',cursive;color:#8B0F26;white-space:nowrap;line-height:1;padding:.18em .4em;clip-path:inset(0% 100% 0% 0%)}
+.glow{filter:drop-shadow(0 0 .7cqw rgba(255,40,80,.55)) drop-shadow(0 0 .12cqw rgba(255,190,200,.6))}
+.ab{text-shadow:calc(var(--ab,0px) * -1) 0 rgba(255,0,72,.8),var(--ab,0px) 0 rgba(0,224,255,.8)}
+.giant{display:block;flex:none;overflow:visible;fill:currentColor}
+.grunge{-webkit-mask-image:var(--grunge);mask-image:var(--grunge);-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.paren{width:6cqw;height:82cqh;flex:none;fill:currentColor;margin:0 3cqw}
+.cut-top{clip-path:inset(-50% -10% 49.9% -10%)}
+.cut-bot{clip-path:inset(49.9% -10% -50% -10%)}
+.rule{position:absolute;left:6cqw;right:6cqw;top:19cqh;height:1px;background:currentColor;opacity:.35;transform-origin:0 50%}
+.staff{position:absolute;left:0;right:0;top:31cqh;height:40cqh;opacity:.16;background:repeating-linear-gradient(to bottom,currentColor 0 1px,transparent 1px 9.9cqh)}
+.corner{position:absolute;left:5cqw;top:8cqh;white-space:nowrap;border-left:.35cqw solid currentColor;padding-left:1.2cqw}
+
+#noise,#scan,#black{position:absolute;inset:0;pointer-events:none}
+#noise{opacity:.045;background-size:256px 256px}
+#scan{background:repeating-linear-gradient(to bottom,rgba(255,255,255,.028) 0 1px,rgba(0,0,0,.16) 1px 2px,transparent 2px 4px)}
+.scratch{position:absolute;top:0;bottom:0;width:1px;opacity:0;pointer-events:none;mix-blend-mode:difference;background:linear-gradient(transparent,#fff 18%,rgba(255,255,255,.3) 55%,#fff 80%,transparent)}
+#black{background:#000;visibility:hidden;opacity:0}
+#star{position:absolute;left:50%;bottom:3.5cqh;width:2.8cqw;height:2.8cqw;margin-left:-1.4cqw;fill:#fff;mix-blend-mode:difference;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 var(--glow,0px) #fff)}
+#progress{position:absolute;left:0;right:0;bottom:0;height:18px;cursor:pointer;mix-blend-mode:difference;z-index:2}
+#progress i{position:absolute;left:0;bottom:0;width:100%;height:2px;background:rgba(255,255,255,.45);transform-origin:0 0;transform:scaleX(0)}
+.bare #progress{opacity:0}
+
+#pre{position:absolute;inset:0;z-index:5;background:#050507;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,2.4cqh,22px);color:#DCDDE0;font:700 clamp(11px,1.35cqw,18px)/1.3 Syne,Arial,sans-serif;text-align:center;padding:0 4cqw;cursor:default}
+#pre[hidden]{display:none}
+.btn{border:1px solid #DCDDE0;background:none;color:inherit;font:inherit;letter-spacing:.2em;text-transform:uppercase;padding:.75em 2.2em;cursor:pointer;border-radius:999px}
+.btn.solid{background:#DCDDE0;color:#0A0A0D}
+.btn:disabled{opacity:.35;cursor:wait}
+.hint{opacity:.55;font-size:.82em}
+</style>
+</head>
+<body>
+<div id="frame">
+  <div class="stage" id="stage">
+    <div id="world">
+      <div id="bg"></div>
+      <div id="beat"></div>
+      <div id="strobe"></div>
+      <div id="scenes"></div>
+    </div>
+    <div id="noise"></div>
+    <div id="scan"></div>
+    <div class="scratch"></div><div class="scratch"></div><div class="scratch"></div>
+    <div id="black"></div>
+    <svg id="star" viewBox="0 0 24 24"><path d="M12 0C12.8 8 16 11.2 24 12C16 12.8 12.8 16 12 24C11.2 16 8 12.8 0 12C8 11.2 11.2 8 12 0Z"/></svg>
+    <div id="progress"><i></i></div>
+    <div id="pre">
+      <label class="btn">Загрузить трек<input id="file" type="file" accept="audio/*,.mp3,.wav" hidden></label>
+      <div class="hint" id="name">mp3 / wav. Без файла PLAY запустит демо без звука</div>
+      <button class="btn solid" id="play" disabled>Play</button>
+      <label class="hint"><input type="checkbox" id="soft"> без вспышек (в ролике есть стробоскоп)</label>
+    </div>
+    <svg width="0" height="0" style="position:absolute"><defs id="defs"></defs></svg>
+  </div>
+</div>
+<audio id="audio" preload="auto"></audio>
+<script>
+const CONFIG = { duration: 38, audioOffset: 0, demoBpm: 128 };
+
+/* Тайминги и текст. Впишите свои строки вместо заглушек. */
+const TIMELINE = [
+  { at: 0,    type: 'intro',    bg: '#050507', color: '#DCDDE0', syllables: ['unexpected, ', 'she ', 'excited', '...'] },
+  { at: 4,    type: 'squeeze',  bg: '#DCDDE0', color: '#0A0A0D', words: ['Skin-', 'Tight', 'Dress'] },
+  { at: 6.2,  type: 'focus',    bg: '#DCDDE0', color: '#0A0A0D', text: 'take your guess' },
+  { at: 8,    type: 'ladder',   bg: '#DCDDE0', color: '#0A0A0D', words: ['Change', 'Of', 'Plans'] },
+  { at: 9,    type: 'ladder',   bg: '#DCDDE0', color: '#0A0A0D', words: ['call', 'your', 'girl'], up: true },
+  { at: 10,   type: 'ticker',   bg: '#070D21', color: '#FFFFFF', text: 'tell 'em
+you ain't gonna make it' },
+  { at: 12,   type: 'giant',    bg: '#D4E2F4', color: '#070D21', big: 'TONIGHT', script: 'tonight' },
+  { at: 15,   type: 'bracket',  bg: '#050507', color: '#DCDDE0', small: ['club's meant to see you', 'but we got our'], big: 'OWN', swap: 16.6 },
+  { at: 19,   type: 'blackout', bg: '#050507', color: '#DCDDE0', text: 'Cut The Lights', hold: 0.4 },
+  { at: 20.5, type: 'bass',     bg: '#050507', color: '#FFFFFF', text: 'turn the bass up' },
+  { at: 22.2, type: 'notes',    bg: '#050507', color: '#DCDDE0', words: ['we're', 'gon'', 'hit', 'some', 'notes'] },
+  { at: 24.5, type: 'corner',   bg: '#050507', color: '#DCDDE0', text: 'Fuck The Bed, We Don't Need It' },
+  { at: 25.5, type: 'slice',    bg: '#050507', color: '#DCDDE0', big: 'BREAK', cut: 26.8, script: 'tonight' },
+  { at: 29,   type: 'drop',     bg: '#050507', color: '#FFFFFF', top: 'need you on your', big: 'WORST', swap: 32.5, big2: 'LOUDER', script: 'louder', calm: 36.5 }
+];
+
+const $ = s => document.querySelector(s);
+const stage = $('#stage'), world = $('#world'), scenes = $('#scenes'), bg = $('#bg'), beatLayer = $('#beat'),
+  strobe = $('#strobe'), black = $('#black'), star = $('#star'), noise = $('#noise'), bar = $('#progress i'),
+  progress = $('#progress'), pre = $('#pre'), playBtn = $('#play'), fileInput = $('#file'), nameEl = $('#name'),
+  soft = $('#soft'), audio = $('#audio'), defs = $('#defs');
+const scratches = [...document.querySelectorAll('.scratch')].map(el => ({ el, life: 0 }));
+const ctx = document.createElement('canvas').getContext('2d');
+const drop = TIMELINE.find(c => c.type === 'drop');
+const BEAT_COLORS = ['#050507', '#070D21', '#D4E2F4'];
+
+let tl, actx, analyser, samples;
+let hasAudio = false, started = false, paused = false, demoStart = 0, demoTime = 0;
+let average = 0, previous = 0, lastBeat = -1, beatIndex = 0, pulse = 0, shake = 0, frameNo = 0;
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const spans = (list, cls = '') => list.map(w => `<span class="${cls}">${esc(w)}</span>`).join('');
+
+function fit(root) {
+  const W = stage.clientWidth;
+  root.querySelectorAll('[data-size]').forEach(el => {
+    const size = +el.dataset.size;
+    el.style.fontSize = size + 'cqw';
+    const ratio = el.offsetWidth / W;
+    if (ratio > 0.9) el.style.fontSize = size * 0.9 / ratio + 'cqw';
+  });
+}
+
+function fitWord(word, maxW, maxH, cls = '') {
+  const text = String(word).toUpperCase();
+  ctx.font = '400 300px Anton, Impact, sans-serif';
+  const m = ctx.measureText(text);
+  const left = m.actualBoundingBoxLeft, up = m.actualBoundingBoxAscent;
+  const w = left + m.actualBoundingBoxRight, h = up + m.actualBoundingBoxDescent;
+  const width = Math.min(maxW, maxH * w / h * 1.35);
+  return `<svg class="giant ${cls}" viewBox="${-left} ${-up} ${w} ${h}" preserveAspectRatio="none" style="width:${width / 16}cqw;height:${maxH / 9}cqh"><text font-family="Anton, Impact, sans-serif" font-size="300">${esc(text)}</text></svg>`;
+}
+
+let filterNo = 0;
+function motionBlur(target, from, to, at, duration, ease = 'expo.out') {
+  const id = 'mb' + String.fromCharCode(97 + filterNo++);
+  defs.insertAdjacentHTML('beforeend', `<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="0 0"/></filter>`);
+  const node = defs.lastElementChild.firstElementChild;
+  tl.set(target, { filter: `url(#${id})` }, at)
+    .fromTo(node, { attr: { stdDeviation: from } }, { attr: { stdDeviation: to }, duration, ease, immediateRender: false }, at);
+  if (to === '0 0') tl.set(target, { filter: 'none' }, at + duration);
+}
+
+function write(el, at, duration) {
+  tl.fromTo(el, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration, ease: 'power1.inOut' }, at);
+}
+
+const BUILD = {
+  intro(c, mount, end) {
+    const q = mount(`<div class="layer"><div class="syls s" data-size="5">${spans(c.syllables, 'syl')}</div></div>`);
+    tl.fromTo(q.all('.syl'), { opacity: 0, yPercent: 35, filter: 'blur(10px)' },
+      { opacity: 1, yPercent: 0, filter: 'blur(0px)', duration: 0.45, stagger: (end - c.at - 1.8) / c.syllables.length, ease: 'power2.out' }, c.at + 0.8)
+      .fromTo(star, { '--glow': '0px' }, { '--glow': '16px', duration: 0.18, yoyo: true, repeat: 1 }, c.at + 0.25);
+  },
+
+  squeeze(c, mount, end) {
+    const [a, b, z] = c.words;
+    const q = mount(`<div class="layer"><div class="line" data-size="9"><span class="g a">${esc(a)}</span><span class="s tight">${esc(b)}</span><span class="g z">${esc(z)}</span></div></div>`);
+    tl.fromTo(q('.a'), { opacity: 0, yPercent: 60 }, { opacity: 1, yPercent: 0, duration: 0.22, ease: 'power4.out' }, c.at)
+      .fromTo(q('.tight'), { opacity: 0, letterSpacing: '0.6em' }, { opacity: 1, letterSpacing: '-0.04em', duration: 1.5, ease: 'expo.out' }, c.at + 0.25)
+      .fromTo(q('.z'), { opacity: 0, yPercent: 60 }, { opacity: 1, yPercent: 0, duration: 0.22, ease: 'power4.out' }, c.at + 0.55)
+      .fromTo(q('.layer'), { scale: 1 }, { scale: 1.06, duration: end - c.at, ease: 'none' }, c.at);
+  },
+
+  focus(c, mount, end) {
+    const q = mount(`<div class="layer"><div class="line g" data-size="8">${esc(c.text)}</div></div>`);
+    tl.fromTo(q('.layer'), { xPercent: -16, scaleX: 1.4 }, { xPercent: 0, scaleX: 1, duration: 0.6, ease: 'expo.out' }, c.at)
+      .fromTo(q('.line'), { scale: 1 }, { scale: 1.05, duration: end - c.at - 0.6, ease: 'none' }, c.at + 0.6);
+    motionBlur(q('.layer'), '70 0', '0 0', c.at, 0.6);
+  },
+
+  ladder(c, mount, end) {
+    const mid = (c.words.length - 1) / 2;
+    const words = c.words.map((w, i) => `<span class="word grunge" style="top:${(i - mid) * (c.up ? -17 : 17)}cqh">${esc(w)}</span>`).join('');
+    const q = mount(`<div class="layer"><div class="line g" data-size="8.5">${words}</div></div>`);
+    const step = Math.min(0.26, (end - c.at) / (c.words.length + 1));
+    tl.fromTo(q.all('.word'), { opacity: 0, scale: 1.5 }, { opacity: 1, scale: 1, duration: 0.12, stagger: step, ease: 'power3.out' }, c.at);
+  },
+
+  ticker(c, mount, end) {
+    const list = c.text.split(' ');
+    const q = mount(`<div class="rule"></div><div class="layer top" style="padding-top:11cqh"><div class="line g" data-size="3">${spans(list, 'w')}</div></div>`);
+    tl.fromTo(q('.rule'), { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'expo.out' }, c.at)
+      .fromTo(q.all('.w'), { opacity: 0, xPercent: 80 }, { opacity: 1, xPercent: 0, duration: 0.16, stagger: Math.min(0.17, (end - c.at - 0.5) / list.length) }, c.at + 0.05)
+      .fromTo(q('.layer'), { xPercent: 6 }, { xPercent: -3, duration: end - c.at, ease: 'none' }, c.at);
+  },
+
+  giant(c, mount, end) {
+    const art = fitWord(c.big, 1480, 765);
+    const q = mount(`<div class="layer g1">${art}</div><div class="layer g2">${art}</div><div class="layer main">${art}</div><div class="layer"><div class="h" data-size="17">${esc(c.script)}</div></div>`);
+    tl.fromTo(q('.main'), { scale: 1.45 }, { scale: 1, duration: 0.4, ease: 'expo.out' }, c.at)
+      .fromTo(q('.g1'), { opacity: 0, xPercent: 0 }, { opacity: 0.2, xPercent: -5, duration: 0.6, ease: 'expo.out' }, c.at)
+      .to(q('.g1'), { xPercent: -8, duration: end - c.at - 0.6, ease: 'none' }, c.at + 0.6)
+      .fromTo(q('.g2'), { opacity: 0, xPercent: 0 }, { opacity: 0.11, xPercent: 6, duration: 0.8, ease: 'expo.out' }, c.at)
+      .to(q('.g2'), { xPercent: 10, duration: end - c.at - 0.8, ease: 'none' }, c.at + 0.8);
+    write(q('.h'), c.at + 0.55, 1.5);
+  },
+
+  bracket(c, mount, end) {
+    const paren = cls => `<svg class="paren ${cls}" viewBox="0 0 40 200" preserveAspectRatio="none"><path d="${cls === 'pl' ? 'M38 0C-10 50-10 150 38 200C12 150 12 50 38 0Z' : 'M2 0C50 50 50 150 2 200C28 150 28 50 2 0Z'}"/></svg>`;
+    const q = mount(`<div class="layer intro-small"><div class="stack g">${c.small.map(t => `<div class="line" data-size="3.8">${esc(t)}</div>`).join('')}</div></div><div class="layer big later">${paren('pl')}${fitWord(c.big, 1080, 620, 'core')}${paren('pr')}</div>`);
+    tl.fromTo(q.all('.intro-small .line'), { opacity: 0, yPercent: 40 }, { opacity: 1, yPercent: 0, duration: 0.2, stagger: 0.5 }, c.at)
+      .set(q('.intro-small'), { autoAlpha: 0 }, c.swap)
+      .set(q('.big'), { autoAlpha: 1 }, c.swap)
+      .fromTo(q('.core'), { scaleX: 0.2, transformOrigin: '50% 50%' }, { scaleX: 1, duration: 0.7, ease: 'expo.out' }, c.swap)
+      .fromTo(q('.pl'), { xPercent: 250 }, { xPercent: 0, duration: 0.6, ease: 'expo.out' }, c.swap)
+      .fromTo(q('.pr'), { xPercent: -250 }, { xPercent: 0, duration: 0.6, ease: 'expo.out' }, c.swap)
+      .fromTo(q('.big'), { scale: 1 }, { scale: 1.07, duration: end - c.swap, ease: 'none' }, c.swap);
+  },
+
+  blackout(c, mount, end) {
+    const q = mount(`<div class="layer later"><div class="line s" data-size="6">${esc(c.text)}</div></div>`);
+    const lit = c.at + c.hold;
+    tl.set(black, { autoAlpha: 1 }, c.at).set(star, { opacity: 0.25 }, c.at)
+      .set(black, { autoAlpha: 0 }, lit).set(star, { opacity: 1 }, lit)
+      .set(q('.layer'), { autoAlpha: 1 }, lit)
+      .fromTo(q('.line'), { letterSpacing: '0em' }, { letterSpacing: '0.22em', duration: end - lit, ease: 'none' }, lit);
+  },
+
+  bass(c, mount) {
+    const q = mount(`<div class="layer diff"><div class="line d ab" data-size="13">${esc(c.text)}</div></div>`);
+    const f = 1 / 30;
+    [0, 4].forEach(k => tl.set(strobe, { opacity: 1 }, c.at + k * f).set(strobe, { opacity: 0 }, c.at + (k + 2) * f));
+    tl.fromTo(q('.layer'), { scale: 1.8 }, { scale: 1, duration: 0.9, ease: 'elastic.out(1,0.4)' }, c.at)
+      .fromTo(q('.line'), { '--ab': '1.8cqw' }, { '--ab': '0.2cqw', duration: 0.8, ease: 'power3.out' }, c.at)
+      .fromTo(q('.line'), { scale: 1.16 }, { scale: 1, duration: 0.35, ease: 'back.out(3)', immediateRender: false }, c.at + 0.9);
+  },
+
+  notes(c, mount, end) {
+    const heights = [12, -6, 4, -17, -2, -12];
+    const words = c.words.map((w, i) => `<span class="word" style="top:${heights[i % heights.length]}cqh">${esc(w)}</span>`).join('');
+    const q = mount(`<div class="staff"></div><div class="layer"><div class="line d" data-size="9">${words}</div></div>`);
+    const out = end - 0.4;
+    tl.fromTo(q.all('.word'), { opacity: 0, yPercent: -70 }, { opacity: 1, yPercent: 0, duration: 0.2, stagger: (out - c.at - 0.4) / c.words.length, ease: 'back.out(3)' }, c.at)
+      .to(q('.layer'), { scaleX: 2.3, xPercent: -14, opacity: 0.2, duration: 0.4, ease: 'power3.in' }, out);
+    motionBlur(q('.layer'), '0 0', '90 0', out, 0.4, 'power3.in');
+  },
+
+  corner(c, mount) {
+    const q = mount(`<div class="corner g" data-size="3.2">${esc(c.text)}</div>`);
+    tl.fromTo(q('.corner'), { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.12, ease: 'none' }, c.at)
+      .to(q('.corner'), { opacity: 0.25, duration: 0.05, repeat: 3, yoyo: true }, c.at + 0.3);
+  },
+
+  slice(c, mount) {
+    const art = fitWord(c.big, 1460, 620, 'grunge');
+    const q = mount(`<div class="layer cut-top">${art}</div><div class="layer cut-bot">${art}</div><div class="layer reveal later"><div class="h glow" data-size="15">${esc(c.script)}</div></div>`);
+    const top = q('.cut-top'), bottom = q('.cut-bot');
+    tl.fromTo([top, bottom], { scale: 1.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.18, ease: 'power4.out' }, c.at)
+      .to([top, bottom], { scale: 1.04, duration: c.cut - c.at - 0.18, ease: 'none' }, c.at + 0.18)
+      .to(top, { yPercent: -16, xPercent: -3, duration: 0.45, ease: 'expo.out' }, c.cut)
+      .to(bottom, { yPercent: 16, xPercent: 3, duration: 0.45, ease: 'expo.out' }, c.cut)
+      .set(q('.reveal'), { autoAlpha: 1 }, c.cut + 0.05)
+      .fromTo(q('.h'), { scale: 1.45 }, { scale: 1, duration: 0.5, ease: 'expo.out' }, c.cut + 0.05);
+    motionBlur(top, '0 45', '0 0', c.cut, 0.45);
+    motionBlur(bottom, '0 45', '0 0', c.cut, 0.45);
+    write(q('.h'), c.cut + 0.05, 0.6);
+  },
+
+  drop(c, mount, end) {
+    const q = mount(`<div class="layer top onbeat"><div class="line s thin" data-size="4.6">${esc(c.top)}</div></div><div class="layer onbeat one">${fitWord(c.big, 1420, 610, 'grunge')}</div><div class="layer diff two later">${fitWord(c.big2, 1500, 610, 'grunge')}</div><div class="layer script"><div class="h glow" data-size="15">${esc(c.script)}</div></div>`);
+    tl.fromTo(q('.top'), { opacity: 0 }, { opacity: 1, duration: 0.3 }, c.at)
+      .fromTo(q('.one'), { scale: 1.4 }, { scale: 1, duration: 0.35, ease: 'expo.out' }, c.at)
+      .set(q('.one'), { autoAlpha: 0 }, c.swap)
+      .set(q('.two'), { autoAlpha: 1 }, c.swap)
+      .fromTo(q('.two'), { scaleY: 1.6 }, { scaleY: 1, duration: 0.35, ease: 'expo.out' }, c.swap)
+      .to([q('.top'), q('.two'), q('.script')], { opacity: 0, duration: end - c.calm - 0.2, ease: 'power1.inOut' }, c.calm);
+    write(q('.h'), c.swap + 0.35, 1.4);
+  }
+};
+
+function build() {
+  tl = gsap.timeline({ paused: true, defaults: { lazy: false } });
+  TIMELINE.forEach((c, i) => {
+    const end = TIMELINE[i + 1] ? TIMELINE[i + 1].at : CONFIG.duration;
+    const el = document.createElement('div');
+    el.className = 'scene';
+    el.style.color = c.color;
+    scenes.appendChild(el);
+    const mount = html => {
+      el.innerHTML = html;
+      fit(el);
+      const q = s => el.querySelector(s);
+      q.all = s => el.querySelectorAll(s);
+      return q;
+    };
+    tl.set(bg, { backgroundColor: c.bg }, c.at).set(el, { autoAlpha: 1 }, c.at);
+    if (end < CONFIG.duration) tl.set(el, { autoAlpha: 0 }, end);
+    BUILD[c.type](c, mount, end);
+  });
+  tl.set({}, {}, CONFIG.duration);
+  tl.time(0.001);
+}
+
+function textures() {
+  const c = document.createElement('canvas');
+  c.width = 640;
+  c.height = 360;
+  const g = c.getContext('2d');
+  g.fillRect(0, 0, 640, 360);
+  g.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 1100; i++) {
+    g.globalAlpha = Math.random() * 0.8;
+    g.fillRect(Math.random() * 640, Math.random() * 360, Math.random() * 2, Math.random() * 2);
+  }
+  for (let i = 0; i < 70; i++) {
+    g.globalAlpha = Math.random() * 0.85;
+    g.fillRect(Math.random() * 640, Math.random() * 360, 0.7, 12 + Math.random() * 90);
+  }
+  stage.style.setProperty('--grunge', `url(${c.toDataURL()})`);
+  const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='256' height='256' filter='url(#n)'/></svg>";
+  noise.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+function initAudio() {
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  const source = actx.createMediaElementSource(audio);
+  const lowpass = actx.createBiquadFilter();
+  lowpass.type = 'lowpass';
+  lowpass.frequency.value = 150;
+  analyser = actx.createAnalyser();
+  analyser.fftSize = 2048;
+  samples = new Float32Array(analyser.fftSize);
+  source.connect(actx.destination);
+  source.connect(lowpass).connect(analyser);
+}
+
+function now() {
+  if (hasAudio) return Math.max(0, audio.currentTime - CONFIG.audioOffset);
+  return paused ? demoTime : demoTime + (performance.now() - demoStart) / 1000;
+}
+
+function seek(t) {
+  t = Math.min(Math.max(t, 0), CONFIG.duration - 0.01);
+  if (hasAudio) audio.currentTime = CONFIG.audioOffset + t;
+  demoTime = t;
+  demoStart = performance.now();
+  lastBeat = -1;
+}
+
+function detectBeat(t, inDrop) {
+  if (t < lastBeat) lastBeat = -1;
+  let hit = false;
+  if (hasAudio) {
+    analyser.getFloatTimeDomainData(samples);
+    let sum = 0;
+    for (const v of samples) sum += v * v;
+    const level = Math.sqrt(sum / samples.length);
+    const gap = t - lastBeat;
+    hit = level > 0.025 && gap > 0.27 && ((level > average * 1.25 && level > previous) || (inDrop && gap > 0.95));
+    average += (level - average) * 0.05;
+    previous = level;
+  } else {
+    const step = 60 / CONFIG.demoBpm;
+    hit = lastBeat < 0 || Math.floor(t / step) !== Math.floor(lastBeat / step);
+  }
+  if (hit) lastBeat = t;
+  return hit;
+}
+
+function textureFrame(t) {
+  const cue = [...TIMELINE].reverse().find(c => t >= c.at) || TIMELINE[0];
+  const busy = ['ladder', 'slice', 'drop'].includes(cue.type) ? 0.14 : 0.035;
+  scratches.forEach(s => {
+    if (s.life > 0) {
+      if (--s.life === 0) s.el.style.opacity = 0;
+      return;
+    }
+    if (Math.random() < busy) {
+      const edge = Math.random() < 0.5 ? Math.random() * 12 : 88 + Math.random() * 12;
+      s.life = 2 + Math.floor(Math.random() * 2);
+      s.el.style.left = (cue.type === 'ladder' ? edge : Math.random() * 100) + '%';
+      s.el.style.opacity = 0.12 + Math.random() * 0.3;
+    }
+  });
+  if (++frameNo % 3 === 0) noise.style.backgroundPosition = `${Math.random() * 256}px ${Math.random() * 256}px`;
+}
+
+function frame() {
+  if (!started) return;
+  let t = now();
+  if (t >= CONFIG.duration) {
+    seek(0);
+    t = 0;
+  }
+  tl.time(Math.max(t, 0.001));
+  bar.style.transform = `scaleX(${t / CONFIG.duration})`;
+
+  const inDrop = !!drop && t >= drop.at && t < drop.calm;
+  const fade = !drop || t < drop.at ? 0 : Math.min(1, Math.max(0, 1 - (t - drop.calm) / 0.8));
+  const isSoft = stage.classList.contains('soft');
+  if (!paused) {
+    if (detectBeat(t, inDrop)) {
+      pulse = 1;
+      if (inDrop) {
+        beatIndex++;
+        shake = isSoft ? 0 : 1;
+      }
+    }
+    textureFrame(t);
+    pulse *= 0.88;
+    shake *= 0.82;
+  }
+  if (!inDrop) shake = 0;
+  if (!fade) beatIndex = 0;
+  beatLayer.style.opacity = fade;
+  const beatColor = beatIndex % (isSoft ? 2 : 3);
+  beatLayer.style.background = BEAT_COLORS[beatColor];
+  stage.classList.toggle('ice', beatColor === 2 && fade > 0.5);
+  star.style.transform = `scale(${1 + pulse * 0.75}) rotate(${pulse * 18}deg)`;
+  world.style.transform = shake > 0.05 ? `translate3d(${(Math.random() * 8 - 4) * shake}px,${(Math.random() * 8 - 4) * shake}px,0)` : 'none';
+}
+
+function toggle() {
+  if (!started) return;
+  if (!paused) demoTime = now();
+  paused = !paused;
+  shake = pulse = 0;
+  scratches.forEach(s => { s.life = 0; s.el.style.opacity = 0; });
+  demoStart = performance.now();
+  if (hasAudio) paused ? audio.pause() : audio.play();
+  stage.classList.toggle('playing', !paused);
+}
+
+fileInput.addEventListener('change', () => {
+  const file = fileInput.files[0];
+  if (!file) return;
+  if (audio.src) URL.revokeObjectURL(audio.src);
+  audio.src = URL.createObjectURL(file);
+  hasAudio = true;
+  nameEl.textContent = file.name;
+});
+
+playBtn.addEventListener('click', async () => {
+  if (hasAudio) {
+    if (!actx) initAudio();
+    actx.resume();
+    audio.currentTime = CONFIG.audioOffset;
+    try {
+      await audio.play();
+    } catch {
+      nameEl.textContent = 'Не удалось воспроизвести этот файл, выберите другой';
+      return;
+    }
+  }
+  stage.classList.toggle('soft', soft.checked);
+  stage.classList.add('playing');
+  pre.hidden = true;
+  playBtn.blur();
+  demoTime = 0;
+  demoStart = performance.now();
+  started = true;
+});
+
+audio.addEventListener('ended', () => {
+  seek(0);
+  audio.play();
+});
+
+progress.addEventListener('pointerdown', e => {
+  const r = progress.getBoundingClientRect();
+  seek((e.clientX - r.left) / r.width * CONFIG.duration);
+});
+
+stage.addEventListener('click', e => {
+  if (!e.target.closest('#progress, #pre')) toggle();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && started) { e.preventDefault(); toggle(); }
+  if (e.code === 'KeyR') seek(0);
+  if (e.code === 'KeyH') stage.classList.toggle('bare');
+  if (e.code === 'KeyF') document.fullscreenElement ? document.exitFullscreen() : $('#frame').requestFullscreen?.();
+});
+
+(async () => {
+  if (!window.gsap) {
+    nameEl.textContent = 'GSAP не загрузился: проверьте интернет и обновите страницу';
+    return;
+  }
+  const faces = ['400 100px Anton', '700 100px Syne', 'italic 300 100px "Cormorant Garamond"', 'italic 500 100px "Cormorant Garamond"', '400 100px "Alex Brush"'];
+  await Promise.race([
+    Promise.allSettled(faces.map(f => document.fonts.load(f))),
+    new Promise(resolve => setTimeout(resolve, 8000))
+  ]);
+  textures();
+  build();
+  gsap.ticker.add(frame);
+  playBtn.disabled = false;
+})();
+</script>
+</body>
+</html>
