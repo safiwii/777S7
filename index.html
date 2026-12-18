@@ -76,6 +76,9 @@ html,body{height:100%;background:#000;overflow:hidden}
 .row{display:flex;gap:1.2em;flex-wrap:wrap;justify-content:center}
 .recording{cursor:none}
 .recording #progress{opacity:0;pointer-events:none}
+#count{position:absolute;inset:0;z-index:4;background:#050507;color:#DCDDE0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3cqh;text-align:center;padding:0 6cqw;font:700 clamp(11px,2.6cqw,28px)/1.3 Syne,Arial,sans-serif}
+#count[hidden]{display:none}
+.cnum{font:400 34cqh/1 Anton,Impact,sans-serif}
 </style>
 </head>
 <body>
@@ -100,16 +103,19 @@ html,body{height:100%;background:#000;overflow:hidden}
         <button class="btn solid" id="play" disabled>Play</button>
         <button class="btn" id="rec" disabled>Скачать видео</button>
       </div>
-      <div class="hint" id="recnote">Видео запишет ролик целиком (38 с) без этого экрана. Не переключайте вкладки и не меняйте размер окна</div>
+      <div class="hint" id="recnote">Видео без этого экрана (38 с): Chrome / Edge на компьютере. Не переключайте вкладки</div>
+      <button class="btn" id="shoot" disabled>Запись с телефона</button>
+      <div class="hint" id="shootnote">Отсчёт перед стартом: за это время включите запись экрана</div>
       <label class="hint"><input type="checkbox" id="soft"> без вспышек (в ролике есть стробоскоп)</label>
     </div>
+    <div id="count" hidden><div id="cmsg"></div><div class="cnum" id="cnum"></div></div>
     <svg width="0" height="0" style="position:absolute"><defs id="defs"></defs></svg>
   </div>
 </div>
 <audio id="audio" preload="auto"></audio>
 <script>
 /* audioOffset: секунда файла, с которой начинается ролик. sync: если картинка спешит за звуком, поставьте, например, 0.08 */
-const CONFIG = { duration: 38, audioOffset: 0, sync: 0, demoBpm: 128 };
+const CONFIG = { duration: 38, audioOffset: 0, sync: 0, demoBpm: 128, countdown: 10, tail: 4 }; // countdown, tail: секунды отсчёта и чёрного хвоста в режиме «Запись с телефона»
 
 /* at и end в секундах. Без end сцена держится до следующей. Тексты в двойных кавычках: апострофы внутри не ломают код.
    LINE_01: знак | делит на слоги. LINE_02: слово *в звёздочках* набирается курсивом. */
@@ -150,13 +156,14 @@ const $ = s => document.querySelector(s);
 const stage = $('#stage'), world = $('#world'), scenes = $('#scenes'), bg = $('#bg'), beatLayer = $('#beat'),
   strobe = $('#strobe'), black = $('#black'), star = $('#star'), noise = $('#noise'), bar = $('#progress i'),
   progress = $('#progress'), pre = $('#pre'), playBtn = $('#play'), fileInput = $('#file'), nameEl = $('#name'),
-  soft = $('#soft'), audio = $('#audio'), defs = $('#defs'), recBtn = $('#rec'), recNote = $('#recnote');
+  soft = $('#soft'), audio = $('#audio'), defs = $('#defs'), recBtn = $('#rec'), recNote = $('#recnote'),
+  shootBtn = $('#shoot'), countEl = $('#count'), countNum = $('#cnum'), countMsg = $('#cmsg');
 const scratches = [...document.querySelectorAll('.scratch')].map(el => ({ el, life: 0 }));
 const ctx = document.createElement('canvas').getContext('2d');
 const BEAT_COLORS = ['#050507', '#070D21', '#D4E2F4'];
 const FRAME = 1 / 30;
 
-let tl, actx, analyser, samples, recDest, rec = null, fileLabel = '';
+let tl, actx, analyser, samples, recDest, rec = null, shoot = null, fileLabel = '';
 let hasAudio = false, started = false, paused = false, demoStart = 0, demoTime = 0;
 let average = 0, previous = 0, lastBeat = -1, beatIndex = 0, pulse = 0, shake = 0, frameNo = 0;
 
@@ -545,6 +552,10 @@ function frame() {
       finishRecording();
       return;
     }
+    if (shoot) {
+      finishShoot();
+      return;
+    }
     seek(0);
     t = 0;
   }
@@ -577,7 +588,7 @@ function frame() {
 }
 
 function toggle() {
-  if (!started || rec) return;
+  if (!started || rec || shoot) return;
   if (!paused) demoTime = now();
   paused = !paused;
   shake = pulse = 0;
@@ -601,7 +612,7 @@ const recTypes = withSound => [
   'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'
 ];
 const canRecord = !!(navigator.mediaDevices?.getDisplayMedia && window.MediaRecorder && (window.RestrictionTarget || window.CropTarget));
-if (!canRecord) recNote.textContent = 'Запись видео работает в Chrome и Edge на компьютере';
+if (!canRecord) recNote.textContent = '«Скачать видео» работает только в Chrome и Edge на компьютере';
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function launch() {
@@ -643,6 +654,7 @@ function reset(message) {
   pre.hidden = false;
   playBtn.disabled = false;
   recBtn.disabled = !canRecord;
+  shootBtn.disabled = false;
   nameEl.textContent = hasAudio ? `${message} · трек: ${fileLabel}` : message;
 }
 
@@ -749,12 +761,81 @@ function cancelRecording(message) {
   reset(message);
 }
 
+function goFullscreen() {
+  const el = $('#frame');
+  try {
+    const p = (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
+    p?.then?.(() => screen.orientation?.lock?.('landscape')?.catch?.(() => {}))?.catch?.(() => {});
+  } catch {}
+}
+
+async function startShoot() {
+  if (started || rec || shoot) return;
+  const fs = !document.fullscreenElement;
+  goFullscreen();
+  if (hasAudio) {
+    if (!actx) initAudio();
+    actx.resume();
+    try {
+      await audio.play();
+      audio.pause();
+    } catch {
+      nameEl.textContent = 'Не удалось воспроизвести этот файл, выберите другой';
+      return;
+    }
+  }
+  playBtn.disabled = recBtn.disabled = shootBtn.disabled = true;
+  pre.hidden = true;
+  countEl.hidden = false;
+  stage.classList.add('recording');
+  const s = shoot = { left: CONFIG.countdown, timer: 0, done: false, fs };
+  const tick = async () => {
+    if (shoot !== s) return;
+    if (s.left === 0) {
+      countEl.hidden = true;
+      if (!(await launch())) endShoot('Не удалось воспроизвести трек');
+      return;
+    }
+    countNum.textContent = s.left--;
+    countMsg.textContent = innerHeight > innerWidth ? 'Поверните телефон горизонтально и включите запись экрана' : 'Включите запись экрана';
+    s.timer = setTimeout(tick, 1000);
+  };
+  tick();
+}
+
+function finishShoot() {
+  const s = shoot;
+  if (!s || s.done) return;
+  s.done = true;
+  started = false;
+  if (hasAudio) audio.pause();
+  s.timer = setTimeout(() => endShoot('Готово: остановите запись экрана и обрежьте в галерее начало с отсчётом'), CONFIG.tail * 1000);
+}
+
+function endShoot(message) {
+  const s = shoot;
+  if (!s) return;
+  clearTimeout(s.timer);
+  shoot = null;
+  countEl.hidden = true;
+  try {
+    if (s.fs && document.fullscreenElement) document.exitFullscreen()?.catch?.(() => {});
+    screen.orientation?.unlock?.();
+  } catch {}
+  reset(message);
+}
+
 playBtn.addEventListener('click', launch);
 recBtn.addEventListener('click', startRecording);
+shootBtn.addEventListener('click', startShoot);
 
 audio.addEventListener('ended', () => {
   if (rec) {
     finishRecording();
+    return;
+  }
+  if (shoot) {
+    finishShoot();
     return;
   }
   seek(0);
@@ -762,18 +843,27 @@ audio.addEventListener('ended', () => {
 });
 
 progress.addEventListener('pointerdown', e => {
-  if (rec) return;
+  if (rec || shoot) return;
   const r = progress.getBoundingClientRect();
   seek((e.clientX - r.left) / r.width * CONFIG.duration);
 });
 
 stage.addEventListener('click', e => {
-  if (!e.target.closest('#progress, #pre')) toggle();
+  if (e.target.closest('#progress, #pre')) return;
+  if (shoot) {
+    if (!started && !shoot.done && !countEl.hidden) endShoot('Отменено');
+    return;
+  }
+  toggle();
 });
 
 document.addEventListener('keydown', e => {
   if (rec) {
     if (e.code === 'Escape') cancelRecording('Запись отменена');
+    return;
+  }
+  if (shoot) {
+    if (e.code === 'Escape') endShoot('Отменено');
     return;
   }
   if (e.code === 'Space' && started) { e.preventDefault(); toggle(); }
@@ -797,6 +887,7 @@ document.addEventListener('keydown', e => {
   gsap.ticker.add(frame);
   playBtn.disabled = false;
   recBtn.disabled = !canRecord;
+  shootBtn.disabled = false;
 })();
 </script>
 </body>
